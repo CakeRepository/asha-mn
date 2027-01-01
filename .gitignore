@@ -1,0 +1,8 @@
+.cache
+node_modules
+dist
+*.sqlite*
+__pycache__
+test-results
+archive
+public/data

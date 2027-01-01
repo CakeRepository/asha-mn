@@ -1,0 +1,78 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import fs from "node:fs";
+const records = JSON.parse(
+  fs.readFileSync("public/data/index.json", "utf8"),
+).records;
+test("home, search, direct record, evidence, dark mode", async ({
+  page,
+}, info) => {
+  await page.goto("./");
+  await expect(page.locator("h1")).toContainText("Government");
+  await page.screenshot({ path: "test-results/" + info.project.name + ".png" });
+  const check = async () => {
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      result.violations.map((v) => [
+        v.id,
+        v.nodes[0].target,
+        v.nodes[0].failureSummary,
+      ]),
+    ).toEqual([]);
+  };
+  await check();
+  const item = records.find((r) => r.kind === "Contract");
+  await page.getByRole("searchbox").fill(item.title);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page
+    .locator('a[href="#record/' + item.id + '"]')
+    .first()
+    .click();
+  await page.reload();
+  await expect(page.getByText("Open original")).toHaveAttribute(
+    "href",
+    /^https:/,
+  );
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await check();
+  await page.goto("./#Records?q=zzzzzzzzzzzzzzzzz");
+  await expect(page.getByText("Data unavailable")).toBeVisible();
+});
+test("votes, totals, comparisons and coverage", async ({ page }) => {
+  await page.goto("./#Money");
+  const total = records
+    .filter((r) => r.kind === "Contract")
+    .reduce((n, r) => n + r.amount, 0);
+  await expect(page.getByText("Selected contract approvals")).toContainText(
+    (total / 100).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: total % 100 ? 2 : 0,
+    }),
+  );
+  await page.getByText("Selected contract approvals").click();
+  await expect(
+    page.locator(".panel").first().locator(".row").first(),
+  ).toBeVisible();
+  await page.goto("./#Votes");
+  await page.locator(".row").first().click();
+  await expect(page.locator(".roll b").first()).toBeVisible();
+  await page.goto("./#Compare");
+  await expect(page.locator("ins,del").first()).toBeVisible();
+  await page.goto("./#Sources");
+  await expect(page.locator(".source").first()).toBeVisible();
+  for (const city of new Set(records.map((r) => r.place))) {
+    await page.goto("./#Records?place=" + city);
+    await expect(page.locator(".row")).toHaveCount(
+      Math.min(12, records.filter((r) => r.place === city).length),
+    );
+    await expect(page.locator(".row").first()).toContainText(String(city));
+  }
+});

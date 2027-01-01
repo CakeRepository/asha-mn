@@ -1,0 +1,100 @@
+name: Collect, test and publish
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      city:
+        type: choice
+        options: [All, Minnesota, Burnsville, Savage, Shakopee, Minneapolis]
+        default: All
+      year:
+        description: Historical calendar year (blank for rolling year)
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: asha-${{ github.event.pull_request.number || 'production' }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: pip install -r requirements.txt
+      - name: Collect and monitor
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          PLACE: ${{ inputs.city }}
+          YEAR: ${{ inputs.year }}
+        run: |
+          flags=()
+          if [[ -n "$PLACE" && "$PLACE" != All ]]; then flags+=(--city "$PLACE"); fi
+          if [[ -n "$YEAR" ]]; then flags+=(--year "$YEAR"); fi
+          python collect.py "${flags[@]}"
+          python -c "import json;print('::warning::Some feeds unavailable') if any(h['failed'] for h in json.load(open('data/health.json'))) else None"
+      - run: python collect.py --export && python -m unittest
+      - run: npm ci && npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: test $(du -sb dist | cut -f1) -lt 800000000
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        with:
+          name: validated
+          path: data
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+  persist:
+    needs: build
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated
+          path: data
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add data
+          git diff --cached --quiet || (git commit -m "Refresh verified source exports" && git push)
+  deploy:
+    needs: [build, persist]
+    if: always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.persist.result == 'success' || needs.persist.result == 'skipped')
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
+      - name: Check live site and data
+        env:
+          URL: ${{ steps.pages.outputs.page_url }}
+        run: |
+          curl --retry 6 --retry-all-errors -fsSL "$URL" | grep 'Asha'
+          curl --retry 6 --retry-all-errors -fsSL "${URL}data/index.json" | python -c 'import sys,json; d=json.load(sys.stdin);assert set(d["places"])=={r["place"] for r in d["records"]}'
+
