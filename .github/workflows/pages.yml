@@ -70,7 +70,7 @@ jobs:
           path: |
             data/
             REPORT.md
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: dist
