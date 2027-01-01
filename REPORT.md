@@ -1,6 +1,6 @@
 # Collection report
 
-Snapshot from 2027-01-01T03:01:55+00:00 UTC. 967 distinct records. Dates refer to the event, publication, first bill action, presentment or source cover date. A future date is a listing. See [scope and limitations](COVERAGE.md).
+Snapshot from 2027-01-01T03:08:50+00:00 UTC. 967 distinct records. Dates refer to the event, publication, first bill action, presentment or source cover date. A future date is a listing. See [scope and limitations](COVERAGE.md).
 
 |Jurisdiction|Type|Count|First|Last|
 |---|---|---:|---|---|
@@ -39,5 +39,15 @@ Snapshot from 2027-01-01T03:01:55+00:00 UTC. 967 distinct records. Dates refer t
 
 ## Feeds with gaps
 
-- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2027&size=100) · Awaiting ingestion · last attempt 2027-01-01T03:01:50+00:00
-- [Minnesota · SF2511 text](https://www.revisor.mn.gov/bills/94/2025/0/SF/2511/versions/2/) · Data unavailable · last attempt 2027-01-01T03:01:55+00:00
+- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2026&size=100) · Source temporarily unavailable · last attempt 2027-01-01T03:08:29+00:00
+- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2027&size=100) · Source temporarily unavailable · last attempt 2027-01-01T03:08:29+00:00
+- [Minneapolis · Contracts](https://lims.minneapolismn.gov/reports/actions?handler=Csv&sort=FileNumber&dir=desc) · Source temporarily unavailable · last attempt 2027-01-01T03:08:30+00:00
+- [Minneapolis · Resolutions](https://lims.minneapolismn.gov/reports/resolutions?handler=Csv&sort=CouncilApprovalDate&dir=desc) · Source temporarily unavailable · last attempt 2027-01-01T03:08:32+00:00
+- [Minneapolis · Ordinances](https://lims.minneapolismn.gov/reports/ordinance/enacted?handler=EnactedCsv&sort=CouncilApprovalDate&dir=desc) · Source temporarily unavailable · last attempt 2027-01-01T03:08:33+00:00
+- [Minneapolis · Recorded votes](https://lims.minneapolismn.gov/reports/vote-record?handler=Csv&sort=CommitteeName&fromDate=2026-01-01&toDate=2026-12-31) · Source temporarily unavailable · last attempt 2027-01-01T03:08:34+00:00
+- [Minneapolis · Adopted budget](https://lims.minneapolismn.gov/Download/FileV2/52795/2026%20Adopted%20Budget%20-%20reduced%20file%20size.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:40+00:00
+- [Minnesota · SF2511 text](https://www.revisor.mn.gov/bills/94/2025/0/SF/2511/versions/2/) · Data unavailable · last attempt 2027-01-01T03:08:49+00:00
+- [Minneapolis · 2027 budget history](https://lims.minneapolismn.gov/file/2026-00942) · Source temporarily unavailable · last attempt 2027-01-01T03:08:36+00:00
+- [Minneapolis · Certified levy](https://lims.minneapolismn.gov/download/metadata/42059/2025R-448_Id_42059.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:36+00:00
+- [Minneapolis · Certified levy](https://lims.minneapolismn.gov/download/metadata/46959/2026R-489_Id_46959.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:37+00:00
+- [Minneapolis · 2027 spending resolution](https://lims.minneapolismn.gov/download/metadata/46971/2026R-490_Id_46971.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:38+00:00
