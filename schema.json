@@ -27,6 +27,16 @@
     "documentHash": { "pattern": "^[a-f0-9]{64}$" },
     "version": { "type": "integer", "minimum": 1 },
     "retrieved": { "format": "date-time" },
-    "method": { "enum": ["HTML", "CSV", "PDF text"] }
+    "method": {
+      "enum": [
+        "HTML",
+        "CSV",
+        "PDF text",
+        "Rendered HTML",
+        "OCR",
+        "Rendered HTML",
+        "OCR"
+      ]
+    }
   }
 }

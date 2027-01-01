@@ -98,6 +98,7 @@ def fetch(u, headers=None):
 
 
 hosts = {
+    "www.leg.mn.gov",
     "www.revisor.mn.gov",
     "www.auditor.leg.state.mn.us",
     "burnsville.civicweb.net",
@@ -121,7 +122,42 @@ def record(kind, title, d, body, section, text, link=None, **kw):
     )
 
 
+def legislators(raw, u):
+    for card in soup(raw).select(".media-body"):
+        m = re.fullmatch(r"(Rep|Sen)\. (.+?) District: (\d+[AB]?)", clean(card))
+        if not m:
+            continue
+        number = re.search(r"(?:leg_id|id)=(\d+)", card.a["href"])
+        if not number:
+            continue
+        chamber = "House of Representatives" if m[1] == "Rep" else "Senate"
+        yield record(
+            "Official",
+            m[2],
+            None,
+            chamber,
+            number[1],
+            clean(card),
+            u,
+            position=chamber + " · District " + m[3],
+            legId=number[1],
+        )
+
+
 def burn(raw, u):
+    for name in soup(raw).select(".member-name"):
+        if clean(name):
+            yield record(
+                "Official",
+                clean(name),
+                None,
+                "City Council",
+                clean(name),
+                clean(name),
+                u,
+                position="Listed council member",
+            )
+
     for b in soup(raw).select("button[id*=MeetingButton]"):
         d = day(clean(b.div), "%d %b %Y")
         label = clean(b.select("div")[-1])
@@ -251,6 +287,11 @@ def bill(raw, u):
         group=num + u.split("/")[5],
         versions=versions,
         authors=authors,
+        authorIds=[
+            m[1]
+            for a in b.select(".author a[href]")
+            if (m := re.search(r"(?:profile/|leg_id=)(\d+)$", a["href"]))
+        ],
     )
 
 
@@ -342,7 +383,7 @@ def acts(raw, u):
         kind = "Resolution" if len(x) == 6 else "Ordinance"
         t = x[2 if len(x) == 6 else 3]
         if not safe(t) or not re.search(
-            "General Appropriation Resolution|City budget|climate action|clean energy|Title [0-9]+ of the Minneapolis Code",
+            "property tax levies, payable|fixing the maximum amounts to be expended|Six-Year Capital Program|General Appropriation Resolution|City budget|climate action|clean energy|Title [0-9]+ of the Minneapolis Code",
             t,
             re.I,
         ):
@@ -383,8 +424,71 @@ def votes(raw, u):
             groups[key][name] = "Ambiguous"
         else:
             groups[key][name] = v
+    pages = {}
     for (d, f, t, m, result), roll in groups.items():
         if "Ambiguous" not in roll.values():
+            link = lims + "/file/" + f
+            if f not in pages:
+                try:
+                    cache = Path(".cache") / sha(link.encode())
+                    html = (
+                        cache.read_bytes()
+                        if args.local and cache.exists()
+                        else fetch(link).content
+                    )
+                    pages[f] = (soup(html).main, sha(html))
+                except requests.RequestException:
+                    pages[f] = (None, None)
+            main, source_hash = pages[f]
+            matches = []
+            for table in main.select("dialog table") if main else []:
+                if not table.caption or "City Council, " not in clean(table.caption):
+                    continue
+                if "Vote type Roll Call Vote result " + result not in clean(
+                    table.find_parent("dialog")
+                ):
+                    continue
+                if day(clean(table.caption).split("Council, ")[1], "%b %d, %Y") != d:
+                    continue
+                card = table.find_parent(attrs={"data-item-card": True})
+                motion = (
+                    clean(card.select_one("[data-item-head]").div)
+                    if card
+                    else clean(main.h1.find_next_sibling().div)
+                )
+                if motion != " ".join(m.split()):
+                    continue
+                pairs = [
+                    (clean(tr.td).split()[-1], clean(tr.select("td")[1]))
+                    for tr in table.select("tbody tr")
+                ]
+                if (
+                    len(dict(pairs)) == len(pairs)
+                    and roll.items() <= dict(pairs).items()
+                ):
+                    matches.append(
+                        (
+                            dict(pairs),
+                            clean(table.find_parent("li")).split(" Agenda")[0][:110],
+                        )
+                    )
+            evidence = {}
+            if len(matches) == 1:
+                roll, event = matches[0]
+                evidence = dict(rollSourceHash=source_hash, event=event)
+            previous = next(
+                (
+                    x
+                    for x in current()
+                    if x.get("group") == f
+                    and x["kind"] == "Vote"
+                    and x["text"] == m
+                    and x["date"] == d
+                ),
+                None,
+            )
+            if previous and previous.get("rollSourceHash") and not evidence:
+                raise ValueError("Could not reconfirm item roll call")
             yield record(
                 "Vote",
                 t,
@@ -396,6 +500,7 @@ def votes(raw, u):
                 group=f,
                 votes=roll,
                 outcome=result,
+                **evidence,
             )
 
 
@@ -415,6 +520,106 @@ def press(raw, u):
         context=clean(b.select_one("p")),
         group="budget2027",
     )
+
+
+levies = [
+    lims + "/download/metadata/42059/2025R-448_Id_42059.pdf",
+    lims + "/download/metadata/46959/2026R-489_Id_46959.pdf",
+]
+appropriation = lims + "/download/metadata/46971/2026R-490_Id_46971.pdf"
+
+
+def levy(raw, u):
+    with pymupdf.open(stream=raw, filetype="pdf") as doc:
+        front = " ".join(doc[0].get_text().split())
+        table = " ".join(doc[1].get_text().split()).split("Be It Further")[0]
+        stamp = re.search(r"Passage: (\w+ \d+, \d{4})", front)
+        yr = re.search(r"payable in (20\d\d)", front)[1]
+        values = [cents(v) for v in re.findall(r"\$[\d,]+\.\d\d", table)]
+        if (
+            len(values) != 10
+            or sum(values[:-1]) != values[-1]
+            or "CERTIFIED LEVY AMOUNT" not in table
+        ):
+            raise ValueError("Levy reconciliation failed")
+        yield record(
+            "Levy",
+            "Certified city levy payable in " + yr,
+            day(stamp[1], "%b %d, %Y"),
+            "City Council",
+            "Page 2 · certified levy total",
+            table,
+            u + "#page=2",
+            amount=values[-1],
+            year=yr,
+            stage="Certified levy",
+            group=re.search(r"File No. (\d+-\d+)", front)[1],
+        )
+
+
+def proposal(raw, u):
+    b = soup(raw).main
+    t = next(
+        clean(x) for x in b.select("p") if "property tax levy increase" in clean(x)
+    )
+    yield record(
+        "Proposal",
+        "2027 city budget proposal",
+        day(re.search(r"August \d+, 2026", clean(b))[0]),
+        "Office of the Mayor",
+        "Budget address · proposal",
+        t,
+        u,
+        group="2026-00942",
+    )
+
+
+def budget_events(raw, u):
+    t = clean(soup(raw).main).split("Resolution 2026R-490")[1].split("4. Passage")[0]
+    for event in [
+        "Vetoed by Mayor",
+        "Veto overridden by City Council",
+        "Published and effective",
+    ]:
+        d = day(re.search(r"(\w+ \d+, \d{4}) " + event, t)[1])
+        if "overridden" not in event:
+            yield record(
+                "Milestone",
+                "2027 spending limits · " + event,
+                d,
+                "City of Minneapolis",
+                "2026R-490 · " + event,
+                event,
+                u,
+                group="2026-00942",
+            )
+
+
+def scan(raw, u):
+    import os
+
+    with pymupdf.open(stream=raw, filetype="pdf") as doc:
+        page = doc[1]
+        t = page.get_text() or page.get_text(
+            textpage=page.get_textpage_ocr(
+                language="eng",
+                tessdata=os.getenv("TESSDATA_PREFIX", ".cache/tess"),
+                dpi=180,
+                full=True,
+            )
+        )
+        phrase = 'That this resolution may be cited as the "2027 General Appropriation Resolution."'
+        if phrase in " ".join(t.split()):
+            yield record(
+                "Budget",
+                "2027 General Appropriation Resolution",
+                None,
+                "City Council",
+                "Page 2 · footnote 3",
+                phrase,
+                u + "#page=2",
+                group="2026-00942",
+            )
 
 
 def finances(raw, u):
@@ -493,7 +698,10 @@ def sync(place, label, url, parse, method="HTML", force=False):
             if old.get("modified"):
                 headers["If-Modified-Since"] = old["modified"]
         cache = Path(".cache") / sha(url.encode())
-        if args.local and cache.exists():
+        if method == "Rendered HTML":
+            raw = parse.capture()
+            stamp = now()
+        elif args.local and cache.exists():
             raw = cache.read_bytes()
             stamp = datetime.fromtimestamp(
                 cache.stat().st_mtime, timezone.utc
@@ -541,7 +749,8 @@ def sync(place, label, url, parse, method="HTML", force=False):
                     r["link"],
                     (
                         r["section"]
-                        if r["kind"]
+                        if (r["kind"] != "Official" or place != M)
+                        and r["kind"]
                         in [
                             "Vote",
                             "Contract",
@@ -549,6 +758,9 @@ def sync(place, label, url, parse, method="HTML", force=False):
                             "Ordinance",
                             "Department",
                             "Finding",
+                            "Proposal",
+                            "Milestone",
+                            "Official",
                         ]
                         else ""
                     ),
@@ -560,6 +772,13 @@ def sync(place, label, url, parse, method="HTML", force=False):
                 raise ValueError("Conflicting rows")
             results[id] = r
         if not results:
+            if (
+                label == "Council calendar"
+                and "Showing" not in clean(soup(raw).main)
+                and "City Council meetings" in clean(soup(raw).main)
+            ):
+                info.update(status="Awaiting ingestion", failed=0)
+                return []
             raise ValueError("No matching records")
         for id, r in results.items():
             merge(history.setdefault(id, []), r)
@@ -572,7 +791,7 @@ def sync(place, label, url, parse, method="HTML", force=False):
             last=ds[-1] if ds else None,
         )
         if (
-            url == budget
+            url in levies
             and args.archive
             and sha(raw) in read(Path("archive-permissions.json"), [])
         ):
@@ -594,12 +813,29 @@ def sync(place, label, url, parse, method="HTML", force=False):
 
 
 def collect():
-    sync(
+    meetings_b = sync(
         B,
         "Council schedule",
         "https://burnsville.civicweb.net/Portal/MeetingInformation.aspx?type=16",
         burn,
         force=True,
+    )
+    if meetings_b:
+        from burn_documents import documents
+
+        documents(
+            [r for r in meetings_b if r["kind"] == "Meeting"],
+            sync,
+            record,
+            health,
+            today,
+            args.refresh,
+        )
+    sync(
+        MN,
+        "Legislator directory",
+        "https://www.leg.mn.gov/leg/legislators",
+        legislators,
     )
     for i in [5, 6, 7, 10, 11]:
         sync(
@@ -665,6 +901,16 @@ def collect():
         "https://www.minneapolismn.gov/news/2026/august/2027-budget/",
         press,
     )
+    sync(
+        M,
+        "Budget proposal",
+        "https://www.minneapolismn.gov/news/2026/august/2027-budget/",
+        proposal,
+    )
+    sync(M, "2027 budget history", lims + "/file/2026-00942", budget_events)
+    for url in levies:
+        sync(M, "Certified levy", url, levy, "PDF text")
+    sync(M, "2027 spending resolution", appropriation, scan, "OCR")
     sync(M, "Adopted budget", budget, finances, "PDF text")
     sync(
         MN, "Audit releases", "https://www.auditor.leg.state.mn.us/", audits, force=True
@@ -715,6 +961,9 @@ def export():
     for id, versions in history.items():
         for n, r in enumerate(versions, 1):
             validator.validate(r)
+            datetime.fromisoformat(r["retrieved"])
+            if r["date"]:
+                date.fromisoformat(r["date"])
             assert r["version"] == n and id == r["id"] and r["place"] in places
             assert (
                 digest(
@@ -738,10 +987,24 @@ def export():
             k: v
             for k, v in r.items()
             if k
-            in "id title place date body kind amount year stage group member position speaker version outcome authors".split()
+            in "id title place date body kind amount year stage group member position speaker version outcome authors legId authorIds".split()
         }
+        meta["changed"] = (
+            len(versions) > 1
+            and versions[-2]["text"] != r["text"]
+            and versions[-2]["documentHash"] != r["documentHash"]
+        )
         if "votes" in r:
             meta["members"] = list(r["votes"])
+            meta["snippet"] = (
+                (
+                    r.get("event", "") + " · "
+                    if "overridden" in r.get("event", "")
+                    else ""
+                )
+                + r["text"][:95]
+                + ("…" if len(r["text"]) > 95 else "")
+            )
         db.execute(
             "insert into records values(?,?,?)",
             (id, path, json.dumps(dict(meta, path=path, sourceKey=r["source"]))),
@@ -763,6 +1026,11 @@ def export():
             updated=max(x["attempt"] for x in health.values()),
         ),
     )
+    from evidence import evidence
+
+    report, queue = evidence(history, read(Path("reviews.json"), []))
+    save(out / "evidence.json", report)
+    save(Path(".cache/review-queue.json"), queue)
     save(out / "health.json", list(health.values()))
     for p in places:
         rows = [x for x in index if x["place"] == p]
@@ -783,6 +1051,8 @@ if __name__ == "__main__":
     end = date(args.year, 12, 31) if args.year else today + timedelta(days=90)
     history = read(root / "history.json", {})
     health = read(root / "health.json", {})
+    if args.local:
+        Path(".cache").mkdir(exist_ok=True)
     if not args.export:
         collect()
     export()

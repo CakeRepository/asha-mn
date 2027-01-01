@@ -47,6 +47,12 @@ type Row = {
   version: number;
   outcome?: string;
   authors?: string[];
+  changed?: boolean;
+  authorIds?: string[];
+  legId?: string;
+  event?: string;
+  snippet?: string;
+  rollSourceHash?: string;
   path: string;
 };
 type Detail = Row & {
@@ -124,10 +130,10 @@ const icons: Record<string, typeof Vote> = {
   Statement: Scale,
 };
 const types: Record<string, string[]> = {
-  Money: ["Contract", "Department", "Budget"],
+  Money: ["Contract", "Department", "Budget", "Levy", "Proposal"],
   Officials: ["Official"],
   Votes: ["Vote"],
-  Evidence: ["Statement", "Finding", "Audit"],
+  Evidence: ["Statement", "Finding", "Audit", "Proposal", "Milestone"],
   Decisions: ["Contract", "Ordinance", "Resolution"],
   Legislation: [
     "Bill",
@@ -189,7 +195,15 @@ function Logo() {
     </a>
   );
 }
-function SearchBox({ place, q = "" }: { place: string; q?: string }) {
+function SearchBox({
+  place,
+  q = "",
+  page = "Records",
+}: {
+  place: string;
+  q?: string;
+  page?: string;
+}) {
   return (
     <form
       role="search"
@@ -208,7 +222,7 @@ function SearchBox({ place, q = "" }: { place: string; q?: string }) {
         type="search"
         aria-label="Search public records"
         defaultValue={q}
-        placeholder="Search records, officials, topics…"
+        placeholder="Search public records…"
       />
       <button>
         Search <ArrowRight size={17} />
@@ -234,6 +248,9 @@ function Rows({ rows, limit = 12 }: { rows: Row[]; limit?: number }) {
                 {r.outcome && " · " + r.outcome}
               </span>
               <strong>{r.title}</strong>
+              {r.kind === "Vote" && r.snippet && (
+                <small className="block mt-1">{r.snippet}</small>
+              )}
               {r.position && <small>{r.position}</small>}
             </span>
             <span className="right">
@@ -278,6 +295,78 @@ function Cities({
     </div>
   );
 }
+function Findings({ rows }: { rows: Row[] }) {
+  const data = useFile<{
+    comparisons: { ids: string[]; proposed: string; growth: string }[];
+    reviewed: {
+      statement: string;
+      status: string;
+      support: string[];
+      conflicts: string[];
+      later: string[];
+      review: string;
+    }[];
+  }>("evidence.json");
+  if (!data)
+    return (
+      <Empty>{data === null ? "Loading evidence…" : "Data unavailable"}</Empty>
+    );
+  const find = (id: string) => rows.find((r) => r.id === id);
+  const reviewed = data.reviewed.filter((f) => find(f.statement));
+  return (
+    <>
+      {data.comparisons.map((c) => {
+        const [p, a, b] = c.ids.map(find);
+        if (!p || !a || !b) return null;
+        return (
+          <div className="panel p-5 my-5" key={p.id}>
+            <div className="meta">Minneapolis · Proposal and outcome</div>
+            <h3>How did the property tax levy change?</h3>
+            <p>
+              The city proposed a <a href={record(p)}>{c.proposed}% increase</a>
+              . The certified levy grew by <a href={record(b)}>{c.growth}%</a>{" "}
+              from the prior year. A levy is the total tax the city asks
+              property owners to pay. Your own bill may change by a different
+              amount.
+            </p>
+            <details>
+              <summary>Check the math and read the records</summary>
+              <p>
+                Subtract the earlier total from the later total. Divide by the
+                earlier total and multiply by 100. These are the totals on page
+                2 of each resolution. The proposal came before the votes.
+              </p>
+              <Rows rows={[p, a, b]} />
+            </details>
+            <a href={record(p)}>
+              Follow the budget timeline <ArrowRight size={16} />
+            </a>
+          </div>
+        );
+      })}
+      {reviewed.map((f) => (
+        <section key={f.statement}>
+          <h3>{f.status}</h3>
+          {[
+            ["Statement", [f.statement]],
+            ["Supporting records", f.support],
+            ["Conflicting records", f.conflicts],
+            ["Later developments", f.later],
+          ].map(([label, ids]) => (
+            <div key={String(label)}>
+              <h3>{label}</h3>
+              <Rows
+                rows={(ids as string[]).map(find).filter((x): x is Row => !!x)}
+              />
+            </div>
+          ))}
+          <a href={f.review}>Human review ↗</a>
+        </section>
+      ))}
+      {!reviewed.length && <p>Interpretive findings · Insufficient evidence</p>}
+    </>
+  );
+}
 function Home({ rows, place }: { rows: Row[]; place: string }) {
   const [tab, set] = useState("All records");
   const past = rows.filter((r) => r.date && r.date <= today);
@@ -289,7 +378,7 @@ function Home({ rows, place }: { rows: Row[]; place: string }) {
     .reverse();
   const feed =
     tab === "Changed"
-      ? rows.filter((r) => r.version > 1)
+      ? rows.filter((r) => r.changed)
       : past.filter((r) => !types[tab] || types[tab].includes(r.kind));
   return (
     <>
@@ -385,6 +474,7 @@ function Home({ rows, place }: { rows: Row[]; place: string }) {
           </div>
         </>
       )}
+      <Findings rows={rows} />
       <div className="head mt-9">
         <h2>Statements and findings</h2>
         <a href={path("Evidence", place)}>
@@ -423,7 +513,25 @@ function Explorer({
       q
         .toLowerCase()
         .split(/\s+/)
-        .every((w) => Object.values(r).join(" ").toLowerCase().includes(w)),
+        .every((w) =>
+          [
+            r.title,
+            r.place,
+            r.body,
+            r.kind,
+            r.position,
+            r.year,
+            r.stage,
+            r.speaker,
+            r.group,
+            r.authors?.join(" "),
+            r.members?.join(" "),
+            r.outcome,
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(w),
+        ),
   );
   const data = base.filter(
     (r) =>
@@ -431,6 +539,15 @@ function Explorer({
       (!year || (r.year || r.date || "").startsWith(year)) &&
       (!filter || filter === r.stage || r.members?.includes(filter)),
   );
+  if (page === "Meetings" && !sort)
+    data.sort(
+      (a, b) =>
+        Number(b.date! >= today) - Number(a.date! >= today) ||
+        (a.date! >= today
+          ? a.date!.localeCompare(b.date!)
+          : b.date!.localeCompare(a.date!)),
+    );
+  if (page === "Officials") data.sort((a, b) => a.title.localeCompare(b.title));
   if (sort) data.reverse();
   const select = (
     label: string,
@@ -460,7 +577,9 @@ function Explorer({
               ? "Claims and evidence"
               : page}
       </h1>
-      {page === "Records" && <SearchBox place={place} q={q} />}
+      {["Records", "Officials", "Money", "Votes"].includes(page) && (
+        <SearchBox place={place} q={q} page={page} />
+      )}
       {page === "Money" && (
         <p>
           Authorized contracts show what the council allowed. Actual expenses
@@ -483,8 +602,7 @@ function Explorer({
           <a href={path("Compare", place)}>
             Compare bill text <ArrowRight size={16} />
           </a>
-          <h3>Reviewed discrepancies</h3>
-          <Empty>Insufficient evidence</Empty>
+          <Findings rows={rows} />
         </>
       )}
       <div className="filters">
@@ -515,7 +633,15 @@ function Explorer({
             base.flatMap((r) => r.members || []),
           )}
         <button onClick={() => setSort(!sort)}>
-          {sort ? "Oldest first" : "Newest first"}
+          {page === "Meetings" && !sort
+            ? "Upcoming first"
+            : page === "Officials"
+              ? sort
+                ? "Z to A"
+                : "A to Z"
+              : sort
+                ? "Oldest first"
+                : "Newest first"}
         </button>
       </div>
       {page === "Money" && <Money rows={data} />}
@@ -564,7 +690,9 @@ function Money({ rows }: { rows: Row[] }) {
               </span>
               <b>{money(r.amount!)}</b>
               <i
-                style={{ width: (100 * r.amount!) / chart[0].amount! + "%" }}
+                style={{
+                  width: (100 * r.amount!) / (chart[0].amount! || 1) + "%",
+                }}
               />
             </a>
           ))}
@@ -670,6 +798,12 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         x.id !== r.id &&
         r.place === x.place &&
         ((r.group && x.group === r.group) ||
+          (r.legId && x.authorIds?.includes(r.legId)) ||
+          (x.legId && r.authorIds?.includes(x.legId)) ||
+          (r.group === "budget2027" && x.group === "2026-00942") ||
+          (x.group === "budget2027" && r.group === "2026-00942") ||
+          x.group === r.id ||
+          r.group === x.id ||
           (r.kind === "Department" &&
             x.kind === "Department" &&
             r.title === x.title) ||
@@ -692,6 +826,9 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
     Ordinance: "Passage date",
     Audit: "Release date",
     Finding: "Audit release",
+    Levy: "Passage date",
+    Proposal: "News release",
+    Milestone: "Action date",
     Statement: "News release",
   };
   return (
@@ -713,11 +850,13 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
               {money(r.amount)} · {r.year} {r.stage}
             </h2>
             <p>
-              {r.stage === "Authorized"
-                ? "The council allowed this contract. A payment record would show what was paid."
-                : r.stage === "Actual"
-                  ? "Reported expenses in the budget book."
-                  : "The city’s spending plan for this department."}
+              {r.stage === "Certified levy"
+                ? "Total assessed for the funds listed in the resolution. This does not measure spending."
+                : r.stage === "Authorized"
+                  ? "The council allowed this contract. A payment record would show what was paid."
+                  : r.stage === "Actual"
+                    ? "Reported expenses in the budget book."
+                    : "The city’s spending plan for this department."}
             </p>
           </>
         )}
@@ -732,8 +871,8 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
             <h2>{r.speaker}</h2>
             <p>{d.context}</p>
             <p>
-              Under review · Supporting records, conflicts and later changes
-              have insufficient evidence in this collection.
+              Under review · The timeline below links the proposal to later
+              votes. No personal finding has been published.
             </p>
           </>
         )}
@@ -742,6 +881,13 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         {d.votes && (
           <>
             <h3>Recorded votes</h3>
+            <p>{d.event}</p>
+            <p>
+              {d.rollSourceHash
+                ? "From the item’s roll call, checked against the bulk export."
+                : "Partial bulk export. Some names may be missing."}{" "}
+              Missing names give no information about a member’s vote.
+            </p>
             <div className="roll">
               {Object.entries(d.votes).map(([name, v]) => {
                 const person = rows.find(
@@ -762,6 +908,11 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
           </>
         )}
         <div className="actions">
+          {r.kind === "Levy" && (
+            <a href={repo + "/releases/tag/records-2026-12-31"}>
+              Archived PDFs ↗
+            </a>
+          )}
           <a className="primary" href={d.link}>
             Open original <ArrowUpRight size={16} />
           </a>
@@ -792,6 +943,14 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
                 SHA-256 of source
                 <br />
                 {x.documentHash}
+                {x.rollSourceHash && (
+                  <>
+                    <br />
+                    Item page SHA-256
+                    <br />
+                    {x.rollSourceHash}
+                  </>
+                )}
               </p>
               <p>
                 SHA-256 of record
@@ -801,9 +960,13 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
             </div>
           ))}
         </details>
-        {history.length > 1 && (
-          <Compare a={history[history.length - 2]} b={d} />
+        {history.length > 1 && !r.changed && (
+          <p>
+            Extraction history includes updates to metadata or vote coverage. No
+            change to the quoted text was detected.
+          </p>
         )}
+        {r.changed && <Compare a={history[history.length - 2]} b={d} />}
         {r.kind === "Bill version" && (
           <a href="#Compare">
             Compare bill versions <GitCompareArrows size={16} />

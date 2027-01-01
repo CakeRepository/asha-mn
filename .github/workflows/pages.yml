@@ -36,18 +36,29 @@ jobs:
           node-version: '22'
           cache: npm
       - run: pip install -r requirements.txt
+      - name: Download approved originals for integration tests
+        run: gh release download records-2026-12-31 --dir archive
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Collect and monitor
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           PLACE: ${{ inputs.city }}
           YEAR: ${{ inputs.year }}
         run: |
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y tesseract-ocr-eng
+          export TESSDATA_PREFIX=$(dirname "$(dpkg -L tesseract-ocr-eng | grep '/eng.traineddata$' | head -1)")
           flags=()
           if [[ -n "$PLACE" && "$PLACE" != All ]]; then flags+=(--city "$PLACE"); fi
           if [[ -n "$YEAR" ]]; then flags+=(--year "$YEAR"); fi
           python collect.py "${flags[@]}"
           python -c "import json;print('::warning::Some feeds unavailable') if any(h['failed'] for h in json.load(open('data/health.json'))) else None"
-      - run: python collect.py --export && python -m unittest
+      - run: python collect.py --export && python coverage_report.py && python -m unittest
+      - name: Verify representative external links
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: python links.py --sample
       - run: npm ci && npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
@@ -76,7 +87,7 @@ jobs:
       - run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add data
+          git add data REPORT.md
           git diff --cached --quiet || (git commit -m "Refresh verified source exports" && git push)
   deploy:
     needs: [build, persist]
@@ -97,4 +108,5 @@ jobs:
         run: |
           curl --retry 6 --retry-all-errors -fsSL "$URL" | grep 'Asha'
           curl --retry 6 --retry-all-errors -fsSL "${URL}data/index.json" | python -c 'import sys,json; d=json.load(sys.stdin);assert set(d["places"])=={r["place"] for r in d["records"]}'
+
 

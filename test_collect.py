@@ -87,3 +87,45 @@ class Records(unittest.TestCase):
                 self.assertGreater(
                     len(list(parser(c.Path(".cache/" + num).read_bytes(), c.budget))), 0
                 )
+
+    def test_levy_originals(self):
+        for url, expect in zip(
+            c.levies, c.read(c.Path("archive-permissions.json"), []), strict=True
+        ):
+            file = c.Path("archive") / (expect + ".pdf")
+            if not file.exists():
+                self.skipTest(
+                    "Get records-2026-12-31 release to run archive integration tests"
+                )
+            raw = file.read_bytes()
+            self.assertEqual(c.sha(raw), expect)
+            row = next(c.levy(raw, url))
+            self.assertTrue(
+                any(
+                    r["documentHash"] == expect and r["amount"] == row["amount"]
+                    for v in history.values()
+                    for r in v
+                )
+            )
+
+    def test_comparison(self):
+        from evidence import evidence
+
+        report, _ = evidence(history, [])
+        for diff in report["comparisons"]:
+            _, a, b = [history[k][-1] for k in diff["ids"]]
+            self.assertEqual(
+                diff["growth"], format((b["amount"] / a["amount"] - 1) * 100, ".2f")
+            )
+            self.assertNotEqual(a["documentHash"], b["documentHash"])
+
+    def test_vote_identity(self):
+        seen = set()
+        for r in rows:
+            if r["kind"] != "Vote":
+                continue
+            key = r["date"], r["body"], r["group"], r["text"]
+            self.assertNotIn(key, seen)
+            seen.add(key)
+            self.assertTrue(r["votes"])
+            self.assertNotIn("Ambiguous", r["votes"].values())
