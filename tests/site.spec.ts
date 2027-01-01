@@ -76,3 +76,34 @@ test("votes, totals, comparisons and coverage", async ({ page }) => {
     await expect(page.locator(".row").first()).toContainText(String(city));
   }
 });
+test("evidence, official links and budget trail", async ({ page }) => {
+  await page.goto("./#Evidence");
+  const comparison = JSON.parse(
+    fs.readFileSync("public/data/evidence.json", "utf8"),
+  ).comparisons[0];
+  await expect(
+    page.getByText(comparison.growth + "%", { exact: true }),
+  ).toBeVisible();
+  await page.getByText("Follow the budget timeline").click();
+  await expect(page.locator("article h1")).toBeVisible();
+  await expect(page.getByText(/Vetoed by Mayor/).first()).toBeVisible();
+  await page.goto("./#Officials");
+  const person = records.find(
+    (r) => r.legId && records.some((b) => b.authorIds?.includes(r.legId)),
+  );
+  await page.getByRole("searchbox").fill(person.title);
+  await page.getByRole("searchbox").press("Enter");
+  await page.locator('a[href="#record/' + person.id + '"]').click();
+  await expect(page.locator("article .row").first()).toBeVisible();
+  await page.goto("./#Sources");
+  await page.locator(".source summary").first().click();
+  await expect(page.locator("details[open] a").first()).toHaveAttribute(
+    "href",
+    /^https:/,
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBeTruthy();
+});

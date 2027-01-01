@@ -210,7 +210,7 @@ function SearchBox({
       onSubmit={(e) => {
         e.preventDefault();
         location.hash = path(
-          "Records",
+          page,
           place,
           String(new FormData(e.currentTarget).get("q")).trim(),
         );
@@ -516,6 +516,7 @@ function Explorer({
         .every((w) =>
           [
             r.title,
+            r.snippet,
             r.place,
             r.body,
             r.kind,
@@ -981,7 +982,7 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         {related.length > 0 && (
           <>
             <h3>Related records · Timeline</h3>
-            <Rows rows={related} />
+            <Rows rows={related} limit={24} />
           </>
         )}
       </div>

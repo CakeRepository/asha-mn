@@ -1,6 +1,6 @@
 # Collection report
 
-Snapshot from 2027-01-01T02:57:39+00:00 UTC. 967 distinct records. Dates refer to the event, publication, first bill action, presentment or source cover date. A future date is a listing. See [scope and limitations](COVERAGE.md).
+Snapshot from 2027-01-01T03:01:55+00:00 UTC. 967 distinct records. Dates refer to the event, publication, first bill action, presentment or source cover date. A future date is a listing. See [scope and limitations](COVERAGE.md).
 
 |Jurisdiction|Type|Count|First|Last|
 |---|---|---:|---|---|
@@ -39,5 +39,5 @@ Snapshot from 2027-01-01T02:57:39+00:00 UTC. 967 distinct records. Dates refer t
 
 ## Feeds with gaps
 
-- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2027&size=100) · Data unavailable · last attempt 2027-01-01T02:57:35+00:00
-- [Minnesota · SF2511 text](https://www.revisor.mn.gov/bills/94/2025/0/SF/2511/versions/2/) · Data unavailable · last attempt 2027-01-01T02:56:18+00:00
+- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2027&size=100) · Awaiting ingestion · last attempt 2027-01-01T03:01:50+00:00
+- [Minnesota · SF2511 text](https://www.revisor.mn.gov/bills/94/2025/0/SF/2511/versions/2/) · Data unavailable · last attempt 2027-01-01T03:01:55+00:00

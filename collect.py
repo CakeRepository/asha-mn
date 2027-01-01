@@ -436,6 +436,8 @@ def votes(raw, u):
                         if args.local and cache.exists()
                         else fetch(link).content
                     )
+                    if args.local and not cache.exists():
+                        cache.write_bytes(html)
                     pages[f] = (soup(html).main, sha(html))
                 except requests.RequestException:
                     pages[f] = (None, None)
@@ -671,7 +673,16 @@ def current():
 
 
 def merge(v, r):
-    if v and v[-1]["hash"] == r["hash"]:
+    # Rotating markup and response timestamps are not roll-call changes.
+    def fields(row):
+        return {
+            k: v
+            for k, v in row.items()
+            if k
+            not in ("hash", "version", "retrieved", "documentHash", "rollSourceHash")
+        }
+
+    if v and (v[-1]["hash"] == r["hash"] or fields(v[-1]) == fields(r)):
         return False
     r["version"] = len(v) + 1
     v.append(r)

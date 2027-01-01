@@ -67,7 +67,9 @@ jobs:
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         with:
           name: validated
-          path: data
+          path: |
+            data/
+            REPORT.md
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
@@ -83,7 +85,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: validated
-          path: data
+          path: .
       - run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
