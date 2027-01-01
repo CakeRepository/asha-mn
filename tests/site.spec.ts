@@ -59,9 +59,13 @@ test("votes, totals, comparisons and coverage", async ({ page }) => {
   );
   await page.getByText("Selected contract approvals").click();
   await expect(
-    page.locator(".panel").first().locator(".row").first(),
+    page
+      .locator(".panel")
+      .filter({ hasText: "Selected contract approvals" })
+      .locator(".row")
+      .first(),
   ).toBeVisible();
-  await page.goto("./#Votes");
+  await page.goto("./#Votes?place=Minneapolis");
   await page.locator(".row").first().click();
   await expect(page.locator(".roll b").first()).toBeVisible();
   await page.goto("./#Compare");

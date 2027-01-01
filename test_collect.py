@@ -124,8 +124,81 @@ class Records(unittest.TestCase):
         for r in rows:
             if r["kind"] != "Vote":
                 continue
-            key = r["date"], r["body"], r["group"], r["text"]
+            key = (
+                r["place"],
+                r["date"],
+                r["body"],
+                r["group"],
+                r.get("motionHash", r["text"]),
+            )
             self.assertNotIn(key, seen)
             seen.add(key)
             self.assertTrue(r["votes"])
             self.assertNotIn("Ambiguous", r["votes"].values())
+
+    def test_denial_preserves_records(self):
+        response = c.requests.Response()
+        response.status_code = 403
+        with patch.multiple(
+            c,
+            create=True,
+            args=SimpleNamespace(city=None, refresh=True, local=False),
+            history=history.copy(),
+            health={},
+            denied=set(),
+        ), patch.object(
+            c, "fetch", side_effect=c.requests.HTTPError(response=response)
+        ) as get:
+            original = c.digest(c.history)
+            for url in c.levies:
+                c.sync(c.M, "Certified levy", url, c.levy)
+            self.assertEqual(get.call_count, 1)
+            self.assertEqual(original, c.digest(c.history))
+            self.assertTrue(
+                all(h["failed"] and "403" in h["status"] for h in c.health.values())
+            )
+
+    def test_monthly_votes(self):
+        votes = [
+            r
+            for r in rows
+            if r["kind"] == "Vote"
+            and r["place"] == c.M
+            and r["date"].startswith("2026-")
+        ]
+        self.assertEqual(len({r["date"][:7] for r in votes}), 12)
+        self.assertGreaterEqual(len(votes), 3025)
+        for r in votes:
+            self.assertEqual(len(r["votes"]), 13)
+            self.assertEqual(r["date"][:7], c.url_month(r["source"]))
+            self.assertGreater(r["csvRow"], 1)
+
+    def test_spending(self):
+        from evidence import evidence
+
+        comparisons = evidence(history, [])[0]["spending"]
+        self.assertTrue(comparisons)
+        for diff in comparisons:
+            a, b = [history[i][-1] for i in diff["ids"]]
+            self.assertEqual(diff["delta"], b["amount"] - a["amount"])
+            totals = [
+                int(x.replace(",", "")) * 100000
+                for x in re.findall(r"\d{1,3}(?:,\d{3})+", a["text"].splitlines()[-1])
+            ]
+            self.assertEqual(totals[-2:], [a["amount"], b["amount"]])
+        for r in rows:
+            if r["kind"] == "Campaign":
+                self.assertGreater(r["entries"], 0)
+                self.assertEqual(r["stage"], "Campaign expenditure")
+            if r["kind"] == "Award":
+                self.assertEqual(
+                    r["amount"],
+                    int(
+                        Decimal(
+                            re.search(r"\$([\d,]+(?:\.\d+)?)", r["text"])[1].replace(
+                                ",", ""
+                            )
+                        )
+                        * 100
+                    ),
+                )

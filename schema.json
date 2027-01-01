@@ -18,15 +18,41 @@
     "date"
   ],
   "properties": {
-    "id": { "pattern": "^[a-f0-9]{20}$" },
-    "title": { "type": "string", "minLength": 1 },
-    "text": { "type": "string", "minLength": 1 },
-    "date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "amount": { "type": "integer", "minimum": 0 },
-    "hash": { "pattern": "^[a-f0-9]{64}$" },
-    "documentHash": { "pattern": "^[a-f0-9]{64}$" },
-    "version": { "type": "integer", "minimum": 1 },
-    "retrieved": { "format": "date-time" },
+    "id": {
+      "pattern": "^[a-f0-9]{20}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "hash": {
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "documentHash": {
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "retrieved": {
+      "format": "date-time"
+    },
     "method": {
       "enum": [
         "HTML",
@@ -34,8 +60,8 @@
         "PDF text",
         "Rendered HTML",
         "OCR",
-        "Rendered HTML",
-        "OCR"
+        "XLSX",
+        "Indexed directory"
       ]
     }
   }

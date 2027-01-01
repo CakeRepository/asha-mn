@@ -52,6 +52,22 @@ type Row = {
   legId?: string;
   event?: string;
   snippet?: string;
+  topic?: string;
+  csvRow?: number;
+  term?: {
+    role: string;
+    start?: string;
+    end: string;
+    url: string;
+    first?: string;
+  };
+  sequence?: number;
+  excerpt?: boolean;
+  summary?: string;
+  restricted?: boolean;
+  sourceKey?: string;
+  sourceId?: number;
+  roster?: number;
   rollSourceHash?: string;
   path: string;
 };
@@ -79,7 +95,13 @@ type Health = {
   first?: string;
   last?: string;
 };
-type Data = { records: Row[]; places: string[]; updated: string };
+type Data = {
+  sources: string[];
+  rosters: string[][];
+  records: Row[];
+  places: string[];
+  updated: string;
+};
 const repo = "https://github.com/CakeRepository/asha-mn";
 const today = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Chicago",
@@ -130,11 +152,32 @@ const icons: Record<string, typeof Vote> = {
   Statement: Scale,
 };
 const types: Record<string, string[]> = {
-  Money: ["Contract", "Department", "Budget", "Levy", "Proposal"],
+  Money: [
+    "Contract",
+    "Department",
+    "Budget",
+    "Levy",
+    "Proposal",
+    "City budget",
+    "Financial report",
+    "Award",
+    "General Fund",
+    "City finances",
+    "Performance report",
+  ],
   Officials: ["Official"],
-  Votes: ["Vote"],
-  Evidence: ["Statement", "Finding", "Audit", "Proposal", "Milestone"],
-  Decisions: ["Contract", "Ordinance", "Resolution"],
+  Votes: ["Vote", "Motion"],
+  Campaigns: ["Campaign"],
+  Evidence: [
+    "Press release",
+    "Document difference",
+    "Statement",
+    "Finding",
+    "Audit",
+    "Proposal",
+    "Milestone",
+  ],
+  Decisions: ["Contract", "Award", "Ordinance", "Resolution"],
   Legislation: [
     "Bill",
     "Session law",
@@ -142,7 +185,7 @@ const types: Record<string, string[]> = {
     "Resolution",
     "Bill version",
   ],
-  Meetings: ["Meeting", "Video", "Agenda", "Minutes"],
+  Meetings: ["Agenda item", "Meeting", "Video", "Agenda", "Minutes"],
 };
 const path = (p: string, place = "", q = "", kind = "") =>
   "#" +
@@ -247,7 +290,10 @@ function Rows({ rows, limit = 12 }: { rows: Row[]; limit?: number }) {
                 {r.stage && " · " + r.year + " " + r.stage}
                 {r.outcome && " · " + r.outcome}
               </span>
-              <strong>{r.title}</strong>
+              <strong>
+                {r.topic && r.topic + " · "}
+                {r.title}
+              </strong>
               {r.kind === "Vote" && r.snippet && (
                 <small className="block mt-1">{r.snippet}</small>
               )}
@@ -297,7 +343,14 @@ function Cities({
 }
 function Findings({ rows }: { rows: Row[] }) {
   const data = useFile<{
-    comparisons: { ids: string[]; proposed: string; growth: string }[];
+    spending: { ids: string[]; delta: number }[];
+    comparisons: {
+      reported?: string;
+      release?: string;
+      ids: string[];
+      proposed: string;
+      growth: string;
+    }[];
     reviewed: {
       statement: string;
       status: string;
@@ -315,6 +368,22 @@ function Findings({ rows }: { rows: Row[] }) {
   const reviewed = data.reviewed.filter((f) => find(f.statement));
   return (
     <>
+      {data.spending.map((c) => {
+        const [a, b] = c.ids.map(find);
+        return a && b ? (
+          <div className="panel p-5 my-5" key={a.id}>
+            <div className="meta">Minneapolis · General Fund</div>
+            <h3>How did spending compare with the final budget?</h3>
+            <p>
+              In {a.year}, expenditures were {money(Math.abs(c.delta))}{" "}
+              {c.delta >= 0 ? "above" : "below"} the final budget. Subtract the
+              final budget from actual expenditures. The annual report gives
+              both figures in thousands of dollars.
+            </p>
+            <Rows rows={[a, b]} />
+          </div>
+        ) : null;
+      })}
       {data.comparisons.map((c) => {
         const [p, a, b] = c.ids.map(find);
         if (!p || !a || !b) return null;
@@ -329,6 +398,16 @@ function Findings({ rows }: { rows: Row[] }) {
               property owners to pay. Your own bill may change by a different
               amount.
             </p>
+            {c.release && find(c.release) && (
+              <p>
+                <b>Missing context</b> · The{" "}
+                <a href={record(find(c.release)!)}>
+                  city release reports {c.reported}%
+                </a>
+                . The calculation below uses the full certified totals. The
+                release may use a different base or set of funds.
+              </p>
+            )}
             <details>
               <summary>Check the math and read the records</summary>
               <p>
@@ -369,7 +448,9 @@ function Findings({ rows }: { rows: Row[] }) {
 }
 function Home({ rows, place }: { rows: Row[]; place: string }) {
   const [tab, set] = useState("All records");
-  const past = rows.filter((r) => r.date && r.date <= today);
+  const past = rows.filter(
+    (r) => r.date && r.date <= today && r.kind !== "Campaign",
+  );
   const upcoming = rows
     .filter(
       (r) =>
@@ -455,6 +536,7 @@ function Home({ rows, place }: { rows: Row[]; place: string }) {
           "Votes",
           "Evidence",
           "Compare",
+          "Campaigns",
         ].map((p) => (
           <a className="panel" key={p} href={path(p, place)}>
             {p}
@@ -516,6 +598,7 @@ function Explorer({
         .every((w) =>
           [
             r.title,
+            r.topic,
             r.snippet,
             r.place,
             r.body,
@@ -578,8 +661,20 @@ function Explorer({
               ? "Claims and evidence"
               : page}
       </h1>
-      {["Records", "Officials", "Money", "Votes"].includes(page) && (
-        <SearchBox place={place} q={q} page={page} />
+      {["Records", "Officials", "Money", "Votes", "Campaigns"].includes(
+        page,
+      ) && <SearchBox place={place} q={q} page={page} />}
+      {page === "Campaigns" && (
+        <p>
+          State candidate committee disclosures. These sums cover itemized
+          campaign expenditures only. They are separate from government budgets
+          and payments. Dates show the latest included expenditure.
+        </p>
+      )}
+      {page === "Money" && (
+        <a className="mt-5" href={path("Campaigns", place)}>
+          Explore campaign finance separately <ArrowRight size={16} />
+        </a>
       )}
       {page === "Money" && (
         <p>
@@ -590,8 +685,8 @@ function Explorer({
       )}
       {page === "Votes" && (
         <p>
-          Selected Minneapolis roll calls. Open a motion to see how each member
-          voted.
+          Minneapolis roll calls and selected Burnsville and Shakopee motions.
+          Names appear only when the source lists individual votes.
         </p>
       )}
       {page === "Evidence" && (
@@ -664,6 +759,7 @@ function Explorer({
   );
 }
 function Money({ rows }: { rows: Row[] }) {
+  const awards = rows.filter((r) => r.kind === "Award");
   const contracts = rows.filter((r) => r.stage === "Authorized");
   const [open, set] = useState(false);
   const chart = rows
@@ -671,6 +767,19 @@ function Money({ rows }: { rows: Row[] }) {
     .sort((a, b) => b.amount! - a.amount!);
   return (
     <>
+      {awards.length > 0 && (
+        <details className="panel p-5 mb-5">
+          <summary>
+            Selected bid awards ·{" "}
+            {money(awards.reduce((n, r) => n + r.amount!, 0))}
+          </summary>
+          <p>
+            Single-amount accepted bids. A bid can also appear in other
+            decisions. Do not add these totals together.
+          </p>
+          <Rows rows={awards} />
+        </details>
+      )}
       {contracts.length > 0 && (
         <div className="panel p-5 mb-5">
           <button aria-expanded={open} onClick={() => set(!open)}>
@@ -711,6 +820,9 @@ function Compare({ a, b }: { a: Detail; b: Detail }) {
   return (
     <section>
       <h3>Document comparison</h3>
+      {a.text === b.text && (
+        <p>The selected excerpts match. The full documents may differ.</p>
+      )}
       <p>
         <a href={a.link}>Earlier text ↗</a> · <a href={b.link}>Later text ↗</a>
       </p>
@@ -748,43 +860,102 @@ function Compare({ a, b }: { a: Detail; b: Detail }) {
   );
 }
 function Versions({ rows }: { rows: Row[] }) {
+  const requested = new URLSearchParams(location.hash.split("?")[1]).get(
+    "bill",
+  );
   const pairs = unique(
     rows.filter((r) => r.kind === "Bill version").map((r) => r.group!),
   )
-    .map((g) => rows.filter((r) => r.group === g && r.kind === "Bill version"))
-    .filter((rs) => rs.length >= 2);
-  const [i, set] = useState(0);
-  const docs = useFile<Record<string, Detail[]>>(
-    pairs[0]?.[0].path || "index.json",
+    .map((g) =>
+      rows
+        .filter((r) => r.group === g && r.kind === "Bill version")
+        .sort((a, b) => a.sequence! - b.sequence!),
+    )
+    .filter((v) => v.length > 1);
+  const [i, set] = useState(
+    Math.max(
+      0,
+      pairs.findIndex((rs) =>
+        requested ? rs[0].group === requested : rs.every((x) => !x.excerpt),
+      ),
+    ),
   );
   if (!pairs.length) return <Empty>Insufficient evidence</Empty>;
-  const [a, b] = pairs[i]
-    .map((r) => docs && docs[r.id].at(-1))
-    .sort(
-      (a, b) =>
-        Number(!!b && b.title.includes("Introduction")) -
-        Number(!!a && a.title.includes("Introduction")),
-    );
   return (
     <>
       <h1>Compare bills</h1>
-      <select aria-label="Bill" onChange={(e) => set(Number(e.target.value))}>
-        {pairs.map(([r], n) => (
-          <option key={r.id} value={n}>
-            {r.title.split(" ").slice(0, 2).join(" ")}
+      <label>
+        Bill{" "}
+        <select
+          aria-label="Bill"
+          value={i}
+          onChange={(e) => set(Number(e.target.value))}
+        >
+          {pairs.map(([r], n) => (
+            <option key={r.id} value={n}>
+              {r.title.split(" ").slice(0, 2).join(" ")}
+            </option>
+          ))}
+        </select>
+      </label>
+      <VersionPair key={i} versions={pairs[i]} />
+    </>
+  );
+}
+function VersionPair({ versions }: { versions: Row[] }) {
+  const [left, L] = useState(0),
+    [right, R] = useState(versions.length - 1);
+  const earlier = useFile<Record<string, Detail[]>>(versions[left].path),
+    later = useFile<Record<string, Detail[]>>(versions[right].path);
+  const a = earlier && earlier[versions[left].id]?.at(-1),
+    b = later && later[versions[right].id]?.at(-1);
+  const control = (label: string, n: number, set: (n: number) => void) => (
+    <label>
+      {label}{" "}
+      <select value={n} onChange={(e) => set(Number(e.target.value))}>
+        {versions.map((x, i) => (
+          <option
+            key={x.id}
+            value={i}
+            disabled={label === "Earlier" ? i >= right : i <= left}
+          >
+            {x.title}
           </option>
         ))}
       </select>
-      {a && b && (
+    </label>
+  );
+  const short = a && b && (a.excerpt || b.excerpt);
+  return (
+    <>
+      <div className="filters">
+        {control("Earlier", left, L)}
+        {control("Later", right, R)}
+      </div>
+      <Rows rows={[versions[left], versions[right]]} />
+      {a && b ? (
         <>
-          <Rows rows={[a, b]} />
-          <Compare a={a} b={b} />
+          {short && (
+            <p>
+              Only the official bill titles are compared because one version is
+              long or includes sensitive details.
+            </p>
+          )}
+          <Compare
+            a={short ? { ...a, text: a.summary! } : a}
+            b={short ? { ...b, text: b.summary! } : b}
+          />
         </>
+      ) : (
+        <Empty>
+          {earlier === false || later === false
+            ? "Data unavailable"
+            : "Loading text…"}
+        </Empty>
       )}
     </>
   );
 }
-
 function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
   const data = useFile<Record<string, Detail[]>>(r.path);
   const [copy, set] = useState("Copy link");
@@ -796,7 +967,11 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
     d = history?.at(-1);
   if (!d) return <Empty />;
   const votes = rows.filter(
-    (x) => x.kind === "Vote" && r.member && x.members?.includes(r.member),
+    (x) =>
+      x.place === r.place &&
+      x.kind === "Vote" &&
+      r.member &&
+      x.members?.includes(r.member),
   );
   const related = rows
     .filter(
@@ -832,6 +1007,10 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
     Ordinance: "Passage date",
     Audit: "Release date",
     Finding: "Audit release",
+    "Bill version": "Version posted",
+    "City budget": "Report published",
+    Campaign: "Latest itemized expenditure",
+    Award: "Passage date",
     Levy: "Passage date",
     Proposal: "News release",
     Milestone: "Action date",
@@ -844,7 +1023,10 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         <div className="meta">
           {r.kind} <i /> {r.body}
         </div>
-        <h1>{r.title}</h1>
+        <h1>
+          {r.topic && r.topic + " · "}
+          {r.title}
+        </h1>
         {r.date && (
           <p>
             {dateLabel[r.kind] || "Meeting date"} · {date(r.date)}
@@ -856,20 +1038,63 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
               {money(r.amount)} · {r.year} {r.stage}
             </h2>
             <p>
-              {r.stage === "Certified levy"
-                ? "Total assessed for the funds listed in the resolution. This does not measure spending."
-                : r.stage === "Authorized"
-                  ? "The council allowed this contract. A payment record would show what was paid."
-                  : r.stage === "Actual"
-                    ? "Reported expenses in the budget book."
-                    : "The city’s spending plan for this department."}
+              {r.kind === "General Fund"
+                ? "Dates show the end of the reporting period. Quarterly actuals are unaudited and accumulate from January. Adding successive quarters would count spending twice."
+                : r.kind === "City finances"
+                  ? "Governmental funds reported to the State Auditor. Categories can overlap with department figures."
+                  : r.kind === "Campaign"
+                    ? "Committee disclosure. This is campaign activity, separate from city and state spending."
+                    : r.kind === "City budget"
+                      ? "The State Auditor reports these figures for the funds listed below. The total includes transfers and other uses. Funds vary by city. GF means general, SR special revenue, DS debt service and CP capital projects."
+                      : r.kind === "Award"
+                        ? "The council accepted this bid. Payment information is unavailable."
+                        : r.stage === "Certified levy"
+                          ? "Total assessed for the funds listed in the resolution. This does not measure spending."
+                          : r.stage === "Authorized"
+                            ? "The council allowed this contract. A payment record would show what was paid."
+                            : r.stage === "Actual"
+                              ? "Reported expenses in the budget book."
+                              : "The city’s spending plan for this department."}
             </p>
           </>
         )}
         {r.kind === "Official" && (
           <>
             <h2>{r.position}</h2>
-            <p>Term dates and statements · Data unavailable</p>
+            {r.term ? (
+              <p>
+                {r.term.role} ·{" "}
+                {r.term.start ? "Start " + r.term.start + " · " : ""}Term ends{" "}
+                {r.term.end}.{" "}
+                {r.term.first && "First served " + r.term.first + ". "}Reported
+                in an indexed <a href={r.term.url}>city directory</a> reviewed
+                December 31, 2026. Verify current membership with the city.
+                Direct access can be limited.{" "}
+                <a href="./data/directories.json">Saved extract</a>
+              </p>
+            ) : r.place === "Minneapolis" &&
+              rows.find(
+                (x) =>
+                  x.kind === "Press release" && !x.group && x.place === r.place,
+              ) ? (
+              <p>
+                <a
+                  href={record(
+                    rows.find(
+                      (x) =>
+                        x.kind === "Press release" &&
+                        !x.group &&
+                        x.place === r.place,
+                    )!,
+                  )}
+                >
+                  Council term, 2026–2029
+                </a>{" "}
+                · Individual service dates unavailable.
+              </p>
+            ) : (
+              <p>Individual term dates unavailable.</p>
+            )}
           </>
         )}
         {r.speaker && (
@@ -882,6 +1107,14 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
             </p>
           </>
         )}
+        {r.restricted && (
+          <p>
+            Motion wording is omitted from the index to protect private details.
+            Use the file number and CSV row below to read it in the official
+            export.
+          </p>
+        )}
+        {d.method === "CSV" && <p>Source reference · {d.section}</p>}
         {r.outcome && <h2>Motion · {r.outcome}</h2>}
         <div
           className="excerpt"
@@ -896,9 +1129,9 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
             <h3>Recorded votes</h3>
             <p>{d.event}</p>
             <p>
-              {d.rollSourceHash
-                ? "From the item’s roll call, checked against the bulk export."
-                : "Partial bulk export. Some names may be missing."}{" "}
+              {d.method === "CSV"
+                ? "Recorded in the council’s monthly export."
+                : "Names are taken directly from the meeting minutes."}{" "}
               Missing names give no information about a member’s vote.
             </p>
             <div className="roll">
@@ -948,12 +1181,19 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
           {history.map((x) => (
             <div className="proof" key={x.hash}>
               <a href={x.source}>{x.method} source ↗</a> · {x.section}
+              {x.csvRow && " · CSV row " + x.csvRow}
               <p>
-                Retrieved {stamp(x.retrieved)} · Automatically extracted,
+                Retrieved {stamp(x.retrieved)} ·{" "}
+                {x.method === "Indexed directory"
+                  ? "Manually transcribed from indexed city page,"
+                  : "Automatically extracted,"}
                 pending human verification
               </p>
               <p>
-                SHA-256 of source
+                SHA-256 of{" "}
+                {x.method === "Indexed directory"
+                  ? "saved directory extract"
+                  : "source"}
                 <br />
                 {x.documentHash}
                 {x.rollSourceHash && (
@@ -981,7 +1221,7 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         )}
         {r.changed && <Compare a={history[history.length - 2]} b={d} />}
         {r.kind === "Bill version" && (
-          <a href="#Compare">
+          <a href={"#Compare?bill=" + encodeURIComponent(r.group || "")}>
             Compare bill versions <GitCompareArrows size={16} />
           </a>
         )}
@@ -994,7 +1234,7 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         {related.length > 0 && (
           <>
             <h3>Related records · Timeline</h3>
-            <Rows rows={related} limit={24} />
+            <Rows rows={related} limit={48} />
           </>
         )}
       </div>
@@ -1025,12 +1265,14 @@ function Sources({ city, rows }: { city: string; rows: Row[] }) {
       <p>
         Coverage is partial. Dates show the earliest and latest records
         returned, with gaps possible. A successful check can include an
-        unchanged source. Counts below open the source’s saved records.
+        unchanged source. After a host denies access, remaining feeds on that
+        host are deferred until the next run. Counts below open the source’s
+        saved records.
       </p>
       <a href={repo + "/blob/main/COVERAGE.md"}>Coverage and gaps ↗</a>
       {entries ? (
         entries.map((x) => (
-          <details className="panel source" key={x.url}>
+          <details className="panel source" key={x.label + x.place + x.url}>
             <summary>
               {x.place} · {x.label} — {x.status}
             </summary>
@@ -1047,7 +1289,7 @@ function Sources({ city, rows }: { city: string; rows: Row[] }) {
                 : "Dates unavailable"}{" "}
               · Failed requests or extractions {x.failed}
             </p>
-            <SourceRows url={x.url} rows={rows} />
+            <SourceRows url={x.url} rows={rows} city={x.place} />
           </details>
         ))
       ) : (
@@ -1056,14 +1298,21 @@ function Sources({ city, rows }: { city: string; rows: Row[] }) {
     </>
   );
 }
-function SourceRows({ url, rows }: { url: string; rows: Row[] }) {
-  const matches = rows.filter(
-    (r) => (r as Row & { sourceKey: string }).sourceKey === url,
-  );
+function SourceRows({
+  url,
+  rows,
+  city,
+}: {
+  url: string;
+  rows: Row[];
+  city: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const matches = rows.filter((r) => r.sourceKey === url && r.place === city);
   return (
     <details>
       <summary>{matches.length || "No"} saved records</summary>
-      <Rows rows={matches} />
+      {expanded && <Rows rows={matches} />}
     </details>
   );
 }
@@ -1207,7 +1456,13 @@ function App({ data }: { data: Data }) {
 }
 const root = createRoot(document.getElementById("root")!);
 load<Data>("index.json")
-  .then((data) => root.render(<App data={data} />))
+  .then((data) => {
+    for (const row of data.records) {
+      if (row.sourceId != null) row.sourceKey = data.sources[row.sourceId];
+      if (row.roster != null) row.members = data.rosters[row.roster];
+    }
+    root.render(<App data={data} />);
+  })
   .catch(() =>
     root.render(<Empty>Source temporarily unavailable. Please reload.</Empty>),
   );

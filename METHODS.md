@@ -37,3 +37,13 @@ Search runs locally. Asha has no analytics, advertising, account system or track
 
 [Request a correction](https://github.com/CakeRepository/asha-mn/issues/new) with the record URL and public source section. [Correction history](CORRECTIONS.md) and Git history track published corrections. For privacy issues, request redaction without repeating the material. Maintainers must remove exposed fields from all published versions and archives and evaluate repository history cleanup.
 
+
+## Additional fields and source checks
+
+- `motionHash` distinguishes separate roll calls on one file. `csvRow` counts logical rows including the header. `restricted` suppresses motion wording and `topic` is a keyword from the motion. Never infer how an unlisted member voted.
+- `sequence` orders posted bill versions. `excerpt` marks a title-only comparison. A title can stay the same after substantive revisions.
+- `term` links a saved directory extract. The directory hash covers the sorted UTF-8 JSON object for that city, using Python json.dumps with ensure_ascii=False and sort_keys=True. It cannot authenticate the full page.
+- `entries` counts itemized state candidate committee expenditures included in the sum. The registration number and reporting year identify the committee group. Raw transactions stay outside Pages.
+- Annual General Fund figures use reported thousands multiplied by 100,000 to store cents. Quarterly tables use dollars multiplied by 100. The displayed difference subtracts the final annual budget from annual actual spending in the same report.
+- Index fields `sourceId` and `roster` refer to zero-based positions in `sources` and `rosters`. Detail partitions carry full source URLs and vote responses.
+

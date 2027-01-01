@@ -1,53 +1,88 @@
 # Collection report
 
-Snapshot from 2027-01-01T03:08:50+00:00 UTC. 967 distinct records. Dates refer to the event, publication, first bill action, presentment or source cover date. A future date is a listing. See [scope and limitations](COVERAGE.md).
+Snapshot from 2027-01-01T03:22:38+00:00 UTC. 5021 distinct records. Dates refer to the event, publication, first bill action, presentment or source cover date. A future date is a listing. See [scope and limitations](COVERAGE.md).
 
 |Jurisdiction|Type|Count|First|Last|
 |---|---|---:|---|---|
-|Minnesota|All|406|2025-01-21|2026-11-24|
+|Minnesota|All|1125|2025-01-16|2026-12-28|
 |Minnesota|Audit|11|2026-01-15|2026-11-24|
 |Minnesota|Bill|92|2025-01-21|2026-04-27|
-|Minnesota|Bill version|7|Undated|Undated|
-|Minnesota|Finding|4|2026-11-24|2026-11-24|
+|Minnesota|Bill version|263|2025-01-16|2026-05-19|
+|Minnesota|Campaign|451|2026-01-14|2026-12-28|
+|Minnesota|Finding|16|2026-01-15|2026-11-24|
 |Minnesota|Official|200|Undated|Undated|
 |Minnesota|Session law|92|2026-03-25|2026-05-20|
-|Burnsville|All|79|2026-01-06|2027-01-05|
+|Burnsville|All|230|2026-01-06|2027-01-05|
 |Burnsville|Agenda|26|2026-01-06|2027-01-05|
+|Burnsville|City budget|30|2026-03-12|2026-03-12|
+|Burnsville|City finances|3|Undated|Undated|
 |Burnsville|Meeting|26|2026-01-06|2027-01-05|
 |Burnsville|Minutes|22|2026-01-06|2026-12-22|
 |Burnsville|Official|5|Undated|Undated|
-|Savage|All|60|2026-01-05|2027-01-04|
+|Burnsville|Ordinance|20|2026-01-06|2026-12-22|
+|Burnsville|Performance report|1|2026-05-19|2026-05-19|
+|Burnsville|Resolution|83|2026-01-06|2026-12-22|
+|Burnsville|Vote|14|2026-01-20|2026-12-22|
+|Savage|All|96|2026-01-05|2027-01-04|
+|Savage|Agenda item|7|2026-01-20|2026-12-21|
+|Savage|City budget|20|2026-03-12|2026-03-12|
+|Savage|City finances|3|Undated|Undated|
 |Savage|Meeting|1|2027-01-04|2027-01-04|
+|Savage|Official|5|Undated|Undated|
+|Savage|Performance report|1|2026-04-06|2026-04-06|
 |Savage|Video|59|2026-01-05|2026-12-21|
-|Shakopee|All|115|2026-01-06|2027-01-05|
+|Shakopee|All|211|2026-01-06|2027-01-05|
 |Shakopee|Agenda|63|2026-01-06|2027-01-05|
+|Shakopee|City budget|28|2026-03-12|2026-03-12|
+|Shakopee|City finances|3|Undated|Undated|
 |Shakopee|Minutes|52|2026-01-06|2026-12-01|
-|Minneapolis|All|307|2025-12-09|2026-12-29|
+|Shakopee|Motion|59|2026-01-06|2026-12-01|
+|Shakopee|Official|5|2026-06-16|2026-06-16|
+|Shakopee|Performance report|1|2026-06-16|2026-06-16|
+|Minneapolis|All|3359|2025-06-30|2026-12-29|
 |Minneapolis|Agenda|28|2026-01-05|2026-12-22|
+|Minneapolis|Award|39|2026-02-05|2026-12-17|
 |Minneapolis|Budget|2|2025-12-09|2025-12-09|
+|Minneapolis|City budget|26|2026-03-12|2026-03-12|
+|Minneapolis|City finances|3|Undated|Undated|
 |Minneapolis|Contract|20|2026-02-05|2026-12-17|
 |Minneapolis|Department|112|2025-12-09|2025-12-09|
+|Minneapolis|Document difference|1|2026-09-30|2026-09-30|
+|Minneapolis|Financial report|6|Undated|Undated|
+|Minneapolis|General Fund|18|2025-06-30|2026-09-30|
 |Minneapolis|Levy|2|2025-12-09|2026-12-15|
 |Minneapolis|Milestone|2|2026-12-18|2026-12-29|
 |Minneapolis|Minutes|28|2026-01-05|2026-12-22|
 |Minneapolis|Official|13|Undated|Undated|
 |Minneapolis|Ordinance|10|2026-04-23|2026-12-17|
+|Minneapolis|Press release|5|2026-12-01|2026-12-22|
 |Minneapolis|Proposal|1|2026-08-12|2026-08-12|
 |Minneapolis|Resolution|17|2026-02-05|2026-12-15|
 |Minneapolis|Statement|1|2026-08-12|2026-08-12|
-|Minneapolis|Vote|71|2026-02-05|2026-12-22|
+|Minneapolis|Vote|3025|2026-01-05|2026-12-22|
 
 ## Feeds with gaps
 
-- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2026&size=100) · Source temporarily unavailable · last attempt 2027-01-01T03:08:29+00:00
-- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2027&size=100) · Source temporarily unavailable · last attempt 2027-01-01T03:08:29+00:00
-- [Minneapolis · Contracts](https://lims.minneapolismn.gov/reports/actions?handler=Csv&sort=FileNumber&dir=desc) · Source temporarily unavailable · last attempt 2027-01-01T03:08:30+00:00
-- [Minneapolis · Resolutions](https://lims.minneapolismn.gov/reports/resolutions?handler=Csv&sort=CouncilApprovalDate&dir=desc) · Source temporarily unavailable · last attempt 2027-01-01T03:08:32+00:00
-- [Minneapolis · Ordinances](https://lims.minneapolismn.gov/reports/ordinance/enacted?handler=EnactedCsv&sort=CouncilApprovalDate&dir=desc) · Source temporarily unavailable · last attempt 2027-01-01T03:08:33+00:00
-- [Minneapolis · Recorded votes](https://lims.minneapolismn.gov/reports/vote-record?handler=Csv&sort=CommitteeName&fromDate=2026-01-01&toDate=2026-12-31) · Source temporarily unavailable · last attempt 2027-01-01T03:08:34+00:00
-- [Minneapolis · Adopted budget](https://lims.minneapolismn.gov/Download/FileV2/52795/2026%20Adopted%20Budget%20-%20reduced%20file%20size.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:40+00:00
-- [Minnesota · SF2511 text](https://www.revisor.mn.gov/bills/94/2025/0/SF/2511/versions/2/) · Data unavailable · last attempt 2027-01-01T03:08:49+00:00
-- [Minneapolis · 2027 budget history](https://lims.minneapolismn.gov/file/2026-00942) · Source temporarily unavailable · last attempt 2027-01-01T03:08:36+00:00
-- [Minneapolis · Certified levy](https://lims.minneapolismn.gov/download/metadata/42059/2025R-448_Id_42059.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:36+00:00
-- [Minneapolis · Certified levy](https://lims.minneapolismn.gov/download/metadata/46959/2026R-489_Id_46959.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:37+00:00
-- [Minneapolis · 2027 spending resolution](https://lims.minneapolismn.gov/download/metadata/46971/2026R-490_Id_46971.pdf) · Source temporarily unavailable · last attempt 2027-01-01T03:08:38+00:00
+- [Minneapolis · Council calendar](https://lims.minneapolismn.gov/city-council/meetings?body=Council&year=2027&size=100) · Awaiting ingestion · last attempt 2027-01-01T03:18:51+00:00
+- [Minneapolis · Recorded votes](https://lims.minneapolismn.gov/reports/vote-record?handler=Csv&sort=CommitteeName&fromDate=2026-01-01&toDate=2026-12-31) · Replaced by monthly exports · last attempt 2027-01-01T03:08:34+00:00
+- [Savage · Council detail · 2026-12-07](https://savagetv.cityofsavage.com/internetchannel/show/2436) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-11-16](https://savagetv.cityofsavage.com/internetchannel/show/2435) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-10-19](https://savagetv.cityofsavage.com/internetchannel/show/2433) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-10-05](https://savagetv.cityofsavage.com/internetchannel/show/2432) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-09-21](https://savagetv.cityofsavage.com/internetchannel/show/2431) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-08-17](https://savagetv.cityofsavage.com/internetchannel/show/2429) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-08-03](https://savagetv.cityofsavage.com/internetchannel/show/2428) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-07-20](https://savagetv.cityofsavage.com/internetchannel/show/2427) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-07-06](https://savagetv.cityofsavage.com/internetchannel/show/2426) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-06-15](https://savagetv.cityofsavage.com/internetchannel/show/2425) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-06-01](https://savagetv.cityofsavage.com/internetchannel/show/2424) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-05-04](https://savagetv.cityofsavage.com/internetchannel/show/2422) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-04-06](https://savagetv.cityofsavage.com/internetchannel/show/2420) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-03-16](https://savagetv.cityofsavage.com/internetchannel/show/2419) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-03-02](https://savagetv.cityofsavage.com/internetchannel/show/2418) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-02-02](https://savagetv.cityofsavage.com/internetchannel/show/2416) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Savage · Council detail · 2026-01-05](https://savagetv.cityofsavage.com/internetchannel/show/2414) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Shakopee · Council detail · 2026-05-19](https://shakopeemn.granicus.com/MinutesViewer.php?view_id=1&clip_id=277&doc_id=2e766159-5485-11f1-9b4d-005056a89546) · No matching excerpts · last attempt 2027-01-01T03:19:57+00:00
+- [Burnsville · Council detail · 2026-06-02](https://burnsville.civicweb.net/document/251622) · No matching excerpts · last attempt 2027-01-01T03:19:58+00:00
+- [Savage · Council directory snapshot](https://www.savagemn.gov/government/city-council) · Indexed snapshot · last attempt 2027-01-01T03:22:35+00:00
+- [Shakopee · Council directory snapshot](https://shakopeemn.gov/government/mayor_city_council/index.php) · Indexed snapshot · last attempt 2027-01-01T03:22:35+00:00

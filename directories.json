@@ -1,0 +1,102 @@
+{
+  "Savage": {
+    "url": "https://www.savagemn.gov/government/city-council",
+    "items": [
+      {
+        "role": "Mayor",
+        "name": "Christine Kelly",
+        "start": "2025-01-01",
+        "end": "2028-12-31"
+      },
+      {
+        "role": "Councilmember",
+        "name": "Bob Coughlen",
+        "start": "2023-01-01",
+        "end": "2026-12-31"
+      },
+      {
+        "role": "Councilmember",
+        "name": "Stacy Crakes",
+        "start": "2023-01-01",
+        "end": "2026-12-31"
+      },
+      {
+        "role": "Councilmember",
+        "name": "Matt Johnson",
+        "start": "2024-01-01",
+        "end": "2028-12-31"
+      },
+      {
+        "role": "Councilmember",
+        "name": "Megan G. Alford",
+        "start": "2024-01-01",
+        "end": "2028-12-31"
+      }
+    ]
+  },
+  "Burnsville": {
+    "url": "https://www.burnsvillemn.gov/government",
+    "items": [
+      {
+        "role": "Mayor",
+        "name": "Elizabeth Kautz",
+        "end": "2028-12-31"
+      },
+      {
+        "role": "City Council Member",
+        "name": "Dan Gustafson",
+        "end": "2028-12-31"
+      },
+      {
+        "role": "City Council Member",
+        "name": "Dan Kealey",
+        "end": "2026-12-31"
+      },
+      {
+        "role": "City Council Member",
+        "name": "Cara Schulz",
+        "end": "2028-12-31"
+      },
+      {
+        "role": "City Council Member",
+        "name": "Vince Workman",
+        "end": "2026-12-31"
+      }
+    ]
+  },
+  "Shakopee": {
+    "url": "https://shakopeemn.gov/government/mayor_city_council/index.php",
+    "items": [
+      {
+        "role": "Mayor",
+        "name": "Matt Lehman",
+        "first": "Jan. 1, 2002",
+        "end": "2026-12-31"
+      },
+      {
+        "role": "Councilor",
+        "name": "Angelica Contreras",
+        "first": "Jan. 1, 2019",
+        "end": "2026-12-31"
+      },
+      {
+        "role": "Councilor",
+        "name": "Jay Whiting",
+        "first": "Jan. 1, 2012",
+        "end": "2028-12-31"
+      },
+      {
+        "role": "Councilor",
+        "name": "Jim DuLaney",
+        "first": "Jan. 1, 2023",
+        "end": "2026-12-31"
+      },
+      {
+        "role": "Councilor",
+        "name": "Jesse Lara",
+        "first": "April 18, 2023",
+        "end": "2028-12-31"
+      }
+    ]
+  }
+}

@@ -93,6 +93,18 @@ def evidence(history, reviewed):
                     growth=str(change.quantize(Decimal(".01"), rounding=ROUND_HALF_UP)),
                 )
             )
+    for r in current:
+        if result and r.get("reported") and r.get("group") == "2026-00942":
+            result[0].update(reported=r["reported"], release=r["id"])
+    spending = []
+    for group in groups.values():
+        stages = {r["stage"]: r for r in group if r["kind"] == "General Fund"}
+        if {"Annual final budget", "Annual actual"} <= stages.keys():
+            a, b = stages["Annual final budget"], stages["Annual actual"]
+            if a["documentHash"] == b["documentHash"]:
+                spending.append(
+                    dict(ids=[a["id"], b["id"]], delta=b["amount"] - a["amount"])
+                )
     for finding in reviewed:
         assert finding["status"] in classes and re.fullmatch(
             r"https://github.com/CakeRepository/asha-mn/pull/\d+", finding["review"]
@@ -115,4 +127,4 @@ def evidence(history, reviewed):
             )
             > 1
         )
-    return dict(comparisons=result, reviewed=reviewed), candidates
+    return dict(spending=spending, comparisons=result, reviewed=reviewed), candidates

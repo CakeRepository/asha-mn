@@ -8,6 +8,7 @@ const paths = [
   "Meetings",
   "Money",
   "Votes",
+  "Campaigns",
   "Officials",
   "Evidence",
   "Compare",
