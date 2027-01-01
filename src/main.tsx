@@ -728,7 +728,12 @@ function Compare({ a, b }: { a: Detail; b: Detail }) {
             </span>
           ),
       )}
-      <div className="excerpt">
+      <div
+        className="excerpt"
+        tabIndex={0}
+        role="region"
+        aria-label="Changes in the text"
+      >
         {parts.map((x, i) =>
           x.added ? (
             <ins key={i}>{x.value}</ins>
@@ -878,7 +883,14 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
           </>
         )}
         {r.outcome && <h2>Motion · {r.outcome}</h2>}
-        <div className="excerpt">{d.text}</div>
+        <div
+          className="excerpt"
+          tabIndex={0}
+          role="region"
+          aria-label="Record excerpt"
+        >
+          {d.text}
+        </div>
         {d.votes && (
           <>
             <h3>Recorded votes</h3>

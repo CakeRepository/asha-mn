@@ -44,3 +44,7 @@ The hard build limit is 800 MB. At 500 MB move cold partitions and older version
 
 After the initial rollout, follow [CONTRIBUTING.md](CONTRIBUTING.md). Add the jurisdiction to places and the manual workflow options. Add the permitted host and a parser returning record objects, then register the source with sync. The dashboard and routes use exported configuration. Test against downloaded public documents, verify privacy, run the same import twice and update coverage before merging.
 
+
+## Verify a deployment
+
+After pulling the latest data commit and rebuilding, run `python verify_live.py --strict` to check every published partition against the repository. Run `node tests/audit.mjs` for a narrow-screen accessibility and page-error scan across navigation and one record of each type. These tests supplement manual keyboard, screen reader and content review.

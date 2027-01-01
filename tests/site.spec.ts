@@ -107,3 +107,19 @@ test("evidence, official links and budget trail", async ({ page }) => {
     )
     .toBeTruthy();
 });
+test("long source text and revisions are keyboard accessible", async ({
+  page,
+}) => {
+  const long = records.find((r) => r.kind === "Bill version");
+  for (const url of ["./#Compare", "./#record/" + long.id]) {
+    await page.goto(url);
+    const text = page.locator(".excerpt").first();
+    await text.focus();
+    await expect(text).toBeFocused();
+    await page.keyboard.press("PageDown");
+    const result = await new AxeBuilder({ page })
+      .withRules(["scrollable-region-focusable"])
+      .analyze();
+    expect(result.violations).toEqual([]);
+  }
+});
