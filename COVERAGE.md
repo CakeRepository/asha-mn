@@ -19,3 +19,7 @@ The launch run attempted January 1 through December 31, 2026 in Minnesota time, 
 - Cross-city official directories, terms, local ordinances, budgets, full-text meeting archives, press and statements remain uneven. Interpretive findings require reviewed evidence. A schedule is not proof that a meeting occurred.
 - The live dashboard covers configured feeds. Discovery failures are documented here separately. Access restrictions were left in place. Link checks verify HTTP responses. A viewer response does not certify document completeness.
 
+
+## Hosted collector limitation
+
+During the first all-jurisdiction Actions run, Minneapolis LIMS returned HTTP 403 to the hosted runner for calendar, reports, file and budget requests. These sources had been retrieved from the local collector during initial population. The last successful snapshots remain searchable. See Sources for the most recent result. A maintainer can refresh through ordinary public access when available with `python collect.py --city Minneapolis`, verify the data and submit a reviewed update. Do not route around restrictions or use private credentials in the site.
