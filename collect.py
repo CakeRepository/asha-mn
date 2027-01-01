@@ -99,6 +99,7 @@ def fetch(u, headers=None):
 
 denied = set()
 hosts = {
+    "content.govdelivery.com",
     "www.savagemn.gov",
     "www.burnsvillemn.gov",
     "shakopeemn.gov",
@@ -1021,7 +1022,105 @@ def release(raw, u):
     )
 
 
+bulletin_feed = (
+    "https://content.govdelivery.com/accounts/MPLS/widgets/MPLS_WIDGET_810/0.json"
+)
+
+
+def bulletin_list(raw, u):
+    # Parse the city's public bulletin widget as data. Never evaluate JavaScript.
+    match = re.fullmatch(rb"GDWidgets\[0\]\.update\((\[.*\])\);?", raw.strip(), re.S)
+    if not match:
+        raise ValueError("Unexpected archive format")
+    for item in json.loads(match[1]):
+        url = item["href"]
+        if not re.fullmatch(
+            r"https://content\.govdelivery\.com/bulletins/gd/MPLS-[a-f0-9]+\?wgt_ref=MPLS_WIDGET_810",
+            url,
+        ):
+            continue
+        d = day(item["pub_date"].split()[0], "%m/%d/%Y")
+        t = item["subject"]
+        if not inside(d) or not re.match(
+            r"Council Wrapped|City Council approves .*budget", t
+        ):
+            continue
+        yield record(
+            "Council bulletin",
+            t,
+            d,
+            "City Council",
+            "Council News Bulletin archive",
+            t,
+            url,
+            **({"group": "2026-00942"} if "budget for 2027" in t else {}),
+        )
+
+
+def bulletin_files(raw, u, item):
+    b = soup(raw)
+    published = re.search(
+        r"City of Minneapolis sent this bulletin at (\d+/\d+/\d+)", clean(b)
+    )
+    if not published or day(published[1], "%m/%d/%Y") != item["date"]:
+        raise ValueError("Bulletin date")
+    refs = set()
+    differences = []
+    for n, a in enumerate(b.select("a[href]"), 1):
+        match = re.fullmatch(
+            r"https://lims.minneapolismn.gov/file/(\d{4}-\d{5})/?",
+            a["href"].split("?")[0],
+            re.I,
+        )
+        label = re.search(r"\b(\d{4}-\d{5})\b", clean(a))
+        if not match or not label:
+            continue
+        if label[1] == match[1]:
+            refs.add(label[1])
+        else:
+            differences.append(f"Link {n} · label {label[1]} · destination {match[1]}")
+    if refs:
+        yield record(
+            "File references",
+            item["title"] + " · Council files",
+            item["date"],
+            "City Council",
+            "Matching link labels and destinations",
+            "File numbers in this bulletin match the destination URLs. A reference does not establish approval.\n"
+            + "\n".join(sorted(refs)),
+            u,
+            refs=sorted(refs),
+            group=item["id"],
+        )
+    if differences:
+        yield record(
+            "Document difference",
+            "File number and destination differ · " + item["title"],
+            item["date"],
+            "City Council",
+            "Links in source order",
+            "Compare the file number printed on each link with the number in its URL. The intended destination is uncertain.\n"
+            + "\n".join(differences),
+            u,
+            group=item["id"],
+        )
+
+
+def bulletins():
+    for item in sync(
+        M, "City Council News Bulletin", bulletin_feed, bulletin_list, "JSONP", True
+    ):
+        if item["title"].startswith("Council Wrapped"):
+            sync(
+                M,
+                "Bulletin files · " + item["date"],
+                item["link"],
+                lambda raw, u: bulletin_files(raw, u, item),
+            )
+
+
 def supplements():
+    bulletins()
     for city in [S, H]:
         sync(
             city,
@@ -1351,7 +1450,7 @@ def sync(place, label, url, parse, method="HTML", force=False):
             ).isoformat(timespec="seconds")
         else:
             if urlparse(url).hostname in denied:
-                info.update(status="Host denied access (403)", failed=1)
+                info.update(status="Deferred after host denial (403)", failed=0)
                 return []
             res = fetch(url, headers)
             if res.status_code == 304:
@@ -1679,7 +1778,7 @@ def export():
             k: v
             for k, v in r.items()
             if k
-            in "id title place date body kind amount year stage group member position speaker version outcome authors legId authorIds sequence excerpt restricted topic".split()
+            in "id title place date body kind amount year stage group member position speaker version outcome authors legId authorIds sequence excerpt restricted topic refs".split()
         }
         if r["kind"] == "Official" and r["place"] in directories:
             directory = directories[r["place"]]

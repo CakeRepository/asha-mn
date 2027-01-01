@@ -127,3 +127,29 @@ test("long source text and revisions are keyboard accessible", async ({
     expect(result.violations).toEqual([]);
   }
 });
+test("campaign scope, city bulletin links and dated profiles", async ({
+  page,
+}) => {
+  await page.goto("./#Campaigns");
+  await expect(
+    page.getByText(/itemized campaign expenditures only/),
+  ).toBeVisible();
+  await page.locator(".row").first().click();
+  await expect(page.locator("article")).toContainText("Committee disclosure");
+  const refs = records.find(
+    (r) =>
+      r.refs?.length &&
+      records.some((v) => v.place === r.place && r.refs.includes(v.group)),
+  );
+  await page.goto("./#record/" + refs.id);
+  await expect(page.locator("article .row").first()).toBeVisible();
+  const term = records.find((r) => r.place === "Savage" && r.term);
+  await page.goto("./#record/" + term.id);
+  await expect(page.locator("article")).toContainText(term.term.end);
+  const response = await page.request.get("./data/directories.json");
+  expect(
+    (await response.json()).Savage.items.some(
+      (x) => x.name === term.title && x.end === term.term.end,
+    ),
+  ).toBeTruthy();
+});

@@ -46,7 +46,7 @@ jobs:
           PLACE: ${{ inputs.city }}
           YEAR: ${{ inputs.year }}
         run: |
-          python -m playwright install --with-deps chromium
+          if [[ -z "$PLACE" || "$PLACE" == All || "$PLACE" == Burnsville ]]; then python -m playwright install --with-deps chromium; fi
           sudo apt-get install -y tesseract-ocr-eng
           export TESSDATA_PREFIX=$(dirname "$(dpkg -L tesseract-ocr-eng | grep '/eng.traineddata$' | head -1)")
           flags=()

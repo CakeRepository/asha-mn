@@ -153,10 +153,9 @@ class Records(unittest.TestCase):
             for url in c.levies:
                 c.sync(c.M, "Certified levy", url, c.levy)
             self.assertEqual(get.call_count, 1)
+            self.assertEqual(sum(h["failed"] for h in c.health.values()), 1)
             self.assertEqual(original, c.digest(c.history))
-            self.assertTrue(
-                all(h["failed"] and "403" in h["status"] for h in c.health.values())
-            )
+            self.assertTrue(all("403" in h["status"] for h in c.health.values()))
 
     def test_monthly_votes(self):
         votes = [
@@ -202,3 +201,16 @@ class Records(unittest.TestCase):
                         * 100
                     ),
                 )
+
+    def test_bulletins(self):
+        refs = [r for r in rows if r["kind"] == "File references"]
+        self.assertTrue(refs)
+        for r in refs:
+            parent = history[r["group"]][-1]
+            self.assertEqual(parent["kind"], "Council bulletin")
+            self.assertEqual(parent["date"], r["date"])
+            self.assertEqual(parent["link"], r["source"])
+            self.assertEqual(sorted(set(r["refs"])), r["refs"])
+            self.assertTrue(all(re.fullmatch(r"\d{4}-\d{5}", x) for x in r["refs"]))
+        with self.assertRaises(ValueError):
+            list(c.bulletin_list(b"", c.bulletin_feed))

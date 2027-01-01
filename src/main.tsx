@@ -52,6 +52,7 @@ type Row = {
   legId?: string;
   event?: string;
   snippet?: string;
+  refs?: string[];
   topic?: string;
   csvRow?: number;
   term?: {
@@ -169,6 +170,8 @@ const types: Record<string, string[]> = {
   Votes: ["Vote", "Motion"],
   Campaigns: ["Campaign"],
   Evidence: [
+    "Council bulletin",
+    "File references",
     "Press release",
     "Document difference",
     "Statement",
@@ -565,7 +568,9 @@ function Home({ rows, place }: { rows: Row[]; place: string }) {
       </div>
       <div className="panel">
         <Rows
-          rows={rows.filter((r) => ["Statement", "Finding"].includes(r.kind))}
+          rows={rows.filter((r) =>
+            ["Statement", "Finding", "Document difference"].includes(r.kind),
+          )}
           limit={3}
         />
       </div>
@@ -979,6 +984,8 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
         x.id !== r.id &&
         r.place === x.place &&
         ((r.group && x.group === r.group) ||
+          (x.group && r.refs?.includes(x.group)) ||
+          (r.group && x.refs?.includes(r.group)) ||
           (r.legId && x.authorIds?.includes(r.legId)) ||
           (x.legId && r.authorIds?.includes(x.legId)) ||
           (r.group === "budget2027" && x.group === "2026-00942") ||
@@ -1007,6 +1014,16 @@ function RecordPage({ r, rows }: { r: Row; rows: Row[] }) {
     Ordinance: "Passage date",
     Audit: "Release date",
     Finding: "Audit release",
+    "Press release": "Release date",
+    "Council bulletin": "Publication date",
+    "File references": "Bulletin date",
+    "General Fund": "Period ending",
+    "Performance report": "Report date",
+    "Document difference":
+      r.group?.length === 20 &&
+      rows.find((x) => x.id === r.group)?.kind === "Council bulletin"
+        ? "Bulletin date"
+        : "Period ending",
     "Bill version": "Version posted",
     "City budget": "Report published",
     Campaign: "Latest itemized expenditure",
@@ -1280,7 +1297,8 @@ function Sources({ city, rows }: { city: string; rows: Row[] }) {
               <a href={x.url}>{x.url}</a>
             </p>
             <p>
-              Last attempt {stamp(x.attempt)}
+              {x.status.startsWith("Deferred") ? "Deferred at" : "Last attempt"}{" "}
+              {stamp(x.attempt)}
               <br />
               Last success {stamp(x.success)}
               <br />

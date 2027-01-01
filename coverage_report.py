@@ -28,6 +28,6 @@ lines.extend(["", "## Feeds with gaps", ""])
 for h in health.values():
     if h["status"] != "Collected":
         lines.append(
-            f"- [{h['place']} · {h['label']}]({h['url']}) · {h['status']} · last attempt {h['attempt']}"
+            f"- [{h['place']} · {h['label']}]({h['url']}) · {h['status']} · checked {h['attempt']} · last success {h.get('success') or 'unavailable'}"
         )
 Path("REPORT.md").write_text("\n".join(lines) + "\n", "utf8")
